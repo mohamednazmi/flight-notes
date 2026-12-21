@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Flight Notes</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#13263A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Flight Notes">
+<style>
+:root{--bg:#E6EBEF;--card:#F7F9FA;--ink:#13263A;--mute:#586979;--line:#C3CED8;--acc:#F2B705;--btn:#13263A;--btnt:#fff;--bad:#B3261E;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0E1923;--card:#172636;--ink:#E8EEF3;--mute:#93A4B4;--line:#2B3E52;--btn:#E8EEF3;--btnt:#0E1923;--bad:#FF8A80;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);min-height:100vh}
+main,#editor{max-width:640px;margin:0 auto;padding:12px 16px 96px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0 8px}
+h1{font-size:1.5rem;margin:.2em 0;letter-spacing:.01em}
+.callsign{font-size:1.9rem;font-weight:800;border-bottom:4px solid var(--acc);padding-bottom:6px;margin:4px 0 16px;min-height:1.4em;word-break:break-word}
+button{font:inherit;color:inherit;cursor:pointer}
+.ghost{background:none;border:0;padding:10px 4px;font-weight:600;min-height:44px}
+.danger{color:var(--bad)}
+.primary{background:var(--btn);color:var(--btnt);border:0;border-radius:8px;padding:12px 18px;font-weight:700;min-height:44px}
+.secondary{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 18px;font-weight:600;min-height:44px}
+#q{width:100%;margin:8px 0 14px}
+input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:11px 12px;min-height:46px;width:100%}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.strip{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-left:8px solid var(--acc);border-radius:4px 10px 10px 4px;padding:10px 14px;margin:0 0 10px}
+.strip b{font-size:1.1rem}
+.strip .rt{font-weight:600;margin-top:2px}
+.strip .mt{color:var(--mute);font-size:.9rem}
+.empty{color:var(--mute);padding:28px 4px}
+#new{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));box-shadow:0 4px 14px #0004;border-radius:28px;padding:14px 22px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.wide{grid-column:1/-1}
+label,legend{font-size:.9rem;font-weight:600;color:var(--mute);display:block}
+label>input,label>select,label>.row{margin-top:4px}
+fieldset{border:1px solid var(--line);border-radius:10px;margin:0;padding:10px 12px 14px;min-width:0}
+fieldset.wide{padding-bottom:12px}
+fieldset .grid{gap:10px}
+fieldset input{margin-top:4px}
+.row{display:flex;gap:8px;align-items:center}
+.row span{color:var(--mute)}
+.info{flex:none;width:46px;height:46px;border-radius:50%;border:2px solid var(--ink);background:none;font:italic 700 1.2rem Georgia,serif}
+small{color:var(--bad);display:block;min-height:1em;margin-top:4px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);width:min(560px,94vw);max-height:88vh;padding:0}
+dialog::backdrop{background:#0008}
+#shbody{padding:18px}
+dialog h2{margin:0 0 10px;font-size:1.3rem}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:8px 0 16px}
+dt{color:var(--mute)}dd{margin:0;font-weight:600;white-space:pre-wrap}
+.sheetform label{margin-bottom:10px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.menu button{display:block;width:100%;text-align:left;margin-bottom:8px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--btn);color:var(--btnt);padding:10px 16px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#toast.on{opacity:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-top:6px;font-size:.92rem;color:var(--mute);white-space:pre-line}
+.card:empty{display:none}
+textarea{resize:vertical}
+.crew{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 4px 4px 12px;margin-bottom:8px}
+.crew>div{flex:1;min-width:0}
+.crew small,.pick small{color:var(--mute);min-height:0;margin:0;display:inline}
+.pick{display:block;width:100%;text-align:left;margin-top:8px}
+@media (max-width:380px){.grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="list">
+  <div class="bar"><h1>Flight notes</h1><button class="ghost" id="menu">Menu</button></div>
+  <input id="q" type="search" placeholder="Search flights, airports, registrations, crew" aria-label="Search notes">
+  <div id="items"></div>
+  <button class="primary" id="new">New note</button>
+</main>
+
+<section id="editor" hidden>
+  <div class="bar"><button class="ghost" id="back">‹ Notes</button><button class="ghost danger" id="del">Delete</button></div>
+  <h1 class="callsign" id="ttl"></h1>
+  <div class="grid">
+    <label>Date (UTC)<input id="date" type="date"></label>
+    <label>Flight number<input id="flight" autocapitalize="characters" autocomplete="off" placeholder="e.g. BI123"></label>
+    <label class="wide">Aircraft registration
+      <span class="row"><select id="reg"></select><button type="button" class="info" data-i="reg" aria-label="Aircraft details">i</button></span>
+    </label>
+    <div class="card wide" id="ic-reg"></div>
+    <label>Fuel requested (tonnes)<input id="fuel" inputmode="decimal" placeholder="0.0"><small id="fuelwarn"></small></label>
+    <fieldset><legend>Flight time</legend>
+      <span class="row"><input id="hh" inputmode="numeric" placeholder="0" aria-label="Hours"><span>h</span><input id="mm" inputmode="numeric" placeholder="00" aria-label="Minutes"><span>min</span></span>
+    </fieldset>
+    <fieldset class="wide"><legend>Departure</legend>
+      <div class="grid">
+        <label>Airport<span class="row"><input id="dep" list="aps" autocapitalize="characters" autocomplete="off" placeholder="ICAO or IATA"><button type="button" class="info" data-i="dep" aria-label="Departure airport details">i</button></span></label>
+        <label>Gate / stand<input id="depGate" autocapitalize="characters" autocomplete="off"></label>
+        <div class="card wide" id="ic-dep"></div>
+      </div>
+    </fieldset>
+    <fieldset class="wide"><legend>Arrival</legend>
+      <div class="grid">
+        <label>Airport<span class="row"><input id="arr" list="aps" autocapitalize="characters" autocomplete="off" placeholder="ICAO or IATA"><button type="button" class="info" data-i="arr" aria-label="Arrival airport details">i</button></span></label>
+        <label>Gate / stand<input id="arrGate" autocapitalize="characters" autocomplete="off"></label>
+        <div class="card wide" id="ic-arr"></div>
+      </div>
+    </fieldset>
+    <fieldset class="wide"><legend>Crew</legend><div id="crewlist"></div><div class="btns" style="margin-top:0"><button type="button" class="secondary" id="addcrew">Add crew</button></div></fieldset>
+    <label class="wide">Operational notes<textarea id="ops" rows="4"></textarea></label>
+    <label class="wide">Extra notes<textarea id="extra" rows="4"></textarea></label>
+  </div>
+</section>
+
+<datalist id="aps"></datalist>
+<dialog id="sheet"><div id="shbody"></div></dialog>
+<div id="toast" role="status"></div>
+<input type="file" id="imp" accept="application/json" hidden>
+
+<script>
+const $=s=>document.querySelector(s);
+const h=(t,a={},...c)=>{const e=document.createElement(t);for(const k in a){if(a[k]==null)continue;if(k.startsWith('on'))e.addEventListener(k.slice(2),a[k]);else if(k==='class')e.className=a[k];else e.setAttribute(k,a[k])}e.append(...c.flat().filter(x=>x!=null&&x!==false));return e};
+const store={get(k,d){try{const v=localStorage.getItem('fn.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('fn.'+k,JSON.stringify(v))}catch(e){toast('Could not save. Storage is full or blocked.')}}};
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+const today=()=>new Date().toISOString().slice(0,10);
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
+
+/* Built-in airports: ICAO|IATA|name|city|country|time zone */
+const BUILT={};
+`WBSB|BWN|Brunei International|Bandar Seri Begawan|Brunei|Asia/Brunei
+WMKK|KUL|Kuala Lumpur International|Kuala Lumpur|Malaysia|Asia/Kuala_Lumpur
+WBKK|BKI|Kota Kinabalu International|Kota Kinabalu|Malaysia|Asia/Kuching
+WBGG|KCH|Kuching International|Kuching|Malaysia|Asia/Kuching
+WBGR|MYY|Miri|Miri|Malaysia|Asia/Kuching
+WBGB|BTU|Bintulu|Bintulu|Malaysia|Asia/Kuching
+WSSS|SIN|Singapore Changi|Singapore|Singapore|Asia/Singapore
+WIII|CGK|Soekarno-Hatta International|Jakarta|Indonesia|Asia/Jakarta
+WADD|DPS|Ngurah Rai International|Denpasar|Indonesia|Asia/Makassar
+VTBS|BKK|Suvarnabhumi|Bangkok|Thailand|Asia/Bangkok
+RPLL|MNL|Ninoy Aquino International|Manila|Philippines|Asia/Manila
+VHHH|HKG|Hong Kong International|Hong Kong|Hong Kong|Asia/Hong_Kong
+ZSPD|PVG|Shanghai Pudong International|Shanghai|China|Asia/Shanghai
+RJTT|HND|Tokyo Haneda|Tokyo|Japan|Asia/Tokyo
+RKSI|ICN|Incheon International|Seoul|South Korea|Asia/Seoul
+VIDP|DEL|Indira Gandhi International|Delhi|India|Asia/Kolkata
+VABB|BOM|Chhatrapati Shivaji Maharaj International|Mumbai|India|Asia/Kolkata
+OMDB|DXB|Dubai International|Dubai|United Arab Emirates|Asia/Dubai
+OMAA|AUH|Zayed International|Abu Dhabi|United Arab Emirates|Asia/Dubai
+OTHH|DOH|Hamad International|Doha|Qatar|Asia/Qatar
+OEJN|JED|King Abdulaziz International|Jeddah|Saudi Arabia|Asia/Riyadh
+OEMA|MED|Prince Mohammad bin Abdulaziz International|Madinah|Saudi Arabia|Asia/Riyadh
+LTFM|IST|Istanbul|Istanbul|Türkiye|Europe/Istanbul
+EGLL|LHR|London Heathrow|London|United Kingdom|Europe/London
+LFPG|CDG|Paris Charles de Gaulle|Paris|France|Europe/Paris
+EDDF|FRA|Frankfurt|Frankfurt|Germany|Europe/Berlin
+EHAM|AMS|Amsterdam Schiphol|Amsterdam|Netherlands|Europe/Amsterdam
+YSSY|SYD|Sydney Kingsford Smith|Sydney|Australia|Australia/Sydney
+YPPH|PER|Perth|Perth|Australia|Australia/Perth
+KJFK|JFK|John F. Kennedy International|New York|United States|America/New_York
+KLAX|LAX|Los Angeles International|Los Angeles|United States|America/Los_Angeles`.split('\n').forEach(l=>{const [icao,iata,name,city,country,tz]=l.split('|');BUILT[icao]={icao,iata,name,city,country,tz}});
+
+let notes=store.get('notes',[]),fleet=store.get('fleet',[]),custom=store.get('airports',{}),roster=store.get('crew',[]),cur=null;
+const crewOf=no=>roster.find(c=>c.no===no)||{no,name:'Not in crew list',role:''};
+const airports=()=>({...BUILT,...custom});
+function findAp(code){code=(code||'').trim().toUpperCase();if(!code)return null;const m=airports();return m[code]||Object.values(m).find(a=>a.iata===code)||null}
+const findAc=r=>fleet.find(a=>a.reg===r);
+const fl=n=>n.flight&&n.flight!=='BI'?n.flight:'';
+const title=n=>[n.date||'No date',fl(n)].filter(Boolean).join(' ');
+const fmtT=n=>(n.hh||n.mm)?`${+n.hh||0}h ${String(+n.mm||0).padStart(2,'0')}m`:'';
+const num=v=>{const x=parseFloat(String(v).replace(',','.'));return isNaN(x)?null:x};
+
+function fillAps(){$('#aps').replaceChildren(...Object.values(airports()).map(a=>h('option',{value:a.icao},`${a.iata||''} ${a.name}, ${a.city}`.trim())))}
+function fillReg(){const s=$('#reg'),v=cur?cur.reg:'';const regs=fleet.map(a=>a.reg).sort();if(v&&!regs.includes(v))regs.push(v);
+  s.replaceChildren(h('option',{value:''},regs.length?'Select aircraft':'No aircraft yet'),...regs.map(r=>h('option',{value:r},r+(findAc(r)&&findAc(r).type?' · '+findAc(r).type:''))),h('option',{value:'__add'},'+ Add aircraft…'));s.value=v}
+
+/* ---------- list ---------- */
+function renderList(){
+  const q=$('#q').value.trim().toLowerCase();
+  const L=notes.filter(n=>!q||(title(n)+' '+[n.reg,n.dep,n.arr,n.ops,n.extra,...(n.crew||[]).map(x=>x+' '+crewOf(x).name)].join(' ')).toLowerCase().includes(q)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.updated||0)-(a.updated||0));
+  $('#items').replaceChildren(...(L.length?L.map(n=>h('button',{class:'strip',onclick:()=>openNote(n)},
+    h('b',{},title(n)),
+    h('div',{class:'rt'},[n.dep||'—',n.arr||'—'].join(' → ')),
+    h('div',{class:'mt'},[n.reg,fmtT(n),n.fuel?n.fuel+' t':'',(n.crew||[]).length?n.crew.length+' crew':''].filter(Boolean).join('  |  ')))):
+    [h('p',{class:'empty'},q?'No notes match that search.':'No notes yet. Tap New note to log your first flight.')]));
+}
+function show(editor){$('#list').hidden=editor;$('#editor').hidden=!editor;window.scrollTo(0,0)}
+
+/* ---------- editor ---------- */
+const F=['date','flight','reg','fuel','hh','mm','dep','depGate','arr','arrGate','ops','extra'];
+function openNote(n){cur=n||{id:uid(),date:today(),flight:'BI',reg:'',fuel:'',hh:'',mm:'',dep:'',depGate:'',arr:'',arrGate:'',ops:'',extra:'',crew:[],updated:Date.now()};
+  cur.crew=cur.crew||[];fillReg();F.forEach(k=>{if(k!=='reg')$('#'+k).value=cur[k]||''});upd();renderCrew();show(true);if(!n){const f=$('#flight');f.focus();const l=f.value.length;f.setSelectionRange(l,l)}}
+function upd(){$('#ttl').textContent=title(cur);renderInfo();const mx=(findAc(cur.reg)||{}).maxFuel,f=num(cur.fuel);
+  $('#fuelwarn').textContent=(mx&&f!=null&&f>+mx)?`Above the ${mx} t max fuel saved for ${cur.reg}.`:''}
+function sync(){F.forEach(k=>{if(k==='reg'){if($('#reg').value!=='__add')cur.reg=$('#reg').value}else cur[k]=$('#'+k).value});
+  ['flight','dep','arr','depGate','arrGate'].forEach(k=>cur[k]=cur[k].trim().toUpperCase());
+  cur.fuel=cur.fuel.replace(',','.');cur.mm=cur.mm===''?'':String(Math.min(59,Math.max(0,parseInt(cur.mm)||0)));cur.hh=cur.hh===''?'':String(Math.max(0,parseInt(cur.hh)||0));
+  cur.updated=Date.now();
+  const has=fl(cur)||cur.ops||cur.extra||(cur.crew||[]).length||cur.reg||cur.fuel||cur.hh||cur.mm||cur.dep||cur.arr||cur.depGate||cur.arrGate;
+  if(has&&!notes.includes(cur))notes.push(cur);
+  store.set('notes',notes);upd()}
+F.forEach(k=>$('#'+k).addEventListener(k==='reg'||k==='date'?'change':'input',()=>{if(k==='reg'&&$('#reg').value==='__add'){aircraftForm(null,r=>{cur.reg=r;fillReg();sync()});return}sync()}));
+$('#sheet').addEventListener('close',()=>{if(cur&&$('#reg').value==='__add')$('#reg').value=cur.reg||''});
+$('#back').onclick=()=>{cur=null;show(false);renderList()};
+$('#del').onclick=()=>{if(!notes.includes(cur)){$('#back').click();return}if(confirm('Delete '+title(cur)+'?')){notes=notes.filter(n=>n!==cur);store.set('notes',notes);$('#back').click()}};
+$('#new').onclick=()=>openNote();
+$('#q').oninput=renderList;
+
+/* ---------- sheets ---------- */
+const sh=$('#sheet');
+function sheet(...nodes){$('#shbody').replaceChildren(...nodes);if(!sh.open)sh.showModal()}
+sh.addEventListener('click',e=>{if(e.target===sh)sh.close()});
+const closeBtn=t=>h('button',{type:'button',class:'secondary',onclick:()=>sh.close()},t||'Close');
+
+function form(ttl,fields,v,save,del){
+  const inp={};
+  const f=h('form',{class:'sheetform',onsubmit:e=>{e.preventDefault();const o={};for(const k in inp)o[k]=inp[k].value.trim();if(save(o)!==false)sh.close()}},
+    h('h2',{},ttl),
+    ...fields.map(([k,l,t])=>{const i=t==='textarea'?h('textarea',{rows:3}):h('input',t==='number'?{type:'text',inputmode:'decimal'}:{});i.value=v[k]??'';inp[k]=i;return h('label',{},l,i)}),
+    h('div',{class:'btns'},h('button',{class:'primary',type:'submit'},'Save'),closeBtn('Cancel'),del&&h('button',{type:'button',class:'secondary danger',onclick:()=>{if(confirm('Delete this entry?')){del();sh.close()}}},'Delete')));
+  sheet(f);return inp}
+
+const ACF=[['reg','Registration'],['type','Aircraft type'],['seats','Seats','number'],['maxFuel','Max fuel (tonnes)','number'],['mtow','MTOW (tonnes)','number'],['notes','Notes','textarea']];
+function aircraftForm(ac,after){
+  const old=ac&&ac.reg;
+  form(ac?'Edit aircraft':'Add aircraft',ACF,ac||{},o=>{
+    o.reg=o.reg.toUpperCase();if(!o.reg){toast('Enter a registration.');return false}
+    if(o.reg!==old&&findAc(o.reg)){toast(o.reg+' is already in the fleet.');return false}
+    if(old){fleet=fleet.map(a=>a.reg===old?o:a);if(old!==o.reg)notes.forEach(n=>{if(n.reg===old)n.reg=o.reg});store.set('notes',notes)}else fleet.push(o);
+    store.set('fleet',fleet);fillReg();if(cur){cur.reg=cur.reg===old?o.reg:cur.reg;if(after)after(o.reg);else $('#reg').value=cur.reg;upd()}if(!cur)renderList();return true},
+    ac&&(()=>{fleet=fleet.filter(a=>a.reg!==old);store.set('fleet',fleet);fillReg();if(cur)upd()}));
+  if(!ac)setTimeout(()=>document.querySelector('.sheetform input')?.focus(),50)}
+const APF=[['icao','ICAO code'],['iata','IATA code'],['name','Airport name'],['city','City'],['country','Country'],['tz','Time zone (e.g. Asia/Brunei)'],['runways','Runways'],['notes','Notes','textarea']];
+function airportForm(a,pre){
+  const old=a&&a.icao;
+  form(a?'Edit airport':'Add airport',APF,a||pre||{},o=>{
+    o.icao=o.icao.toUpperCase();o.iata=o.iata.toUpperCase();if(!o.icao){toast('Enter an ICAO code.');return false}
+    if(o.tz){try{new Intl.DateTimeFormat('en',{timeZone:o.tz})}catch(e){toast('Time zone not recognised.');return false}}
+    if(old&&old!==o.icao&&custom[old])delete custom[old];custom[o.icao]=o;store.set('airports',custom);fillAps();if(cur)upd();return true},
+    a&&custom[a.icao]&&(()=>{delete custom[a.icao];store.set('airports',custom);fillAps()}))}
+
+function info(kind){
+  if(kind==='reg'){const ac=findAc(cur.reg);
+    if(!cur.reg)return toast('Pick an aircraft first.');
+    if(!ac)return sheet(h('h2',{},cur.reg),h('p',{},'No details saved for this aircraft.'),h('div',{class:'btns'},h('button',{class:'primary',onclick:()=>aircraftForm(null,r=>{cur.reg=r;fillReg();sync()})},'Add details'),closeBtn()));
+    return sheet(h('h2',{},ac.reg),h('dl',{},...[['Type',ac.type],['Seats',ac.seats],['Max fuel',ac.maxFuel&&ac.maxFuel+' t'],['MTOW',ac.mtow&&ac.mtow+' t'],['Notes',ac.notes]].filter(r=>r[1]).flatMap(([k,v])=>[h('dt',{},k),h('dd',{},v)])),h('div',{class:'btns'},h('button',{class:'primary',onclick:()=>aircraftForm(ac)},'Edit'),closeBtn()))}
+  const code=cur[kind],a=findAp(code);
+  if(!code)return toast('Enter an airport first.');
+  if(!a){const c=code.trim().toUpperCase();return sheet(h('h2',{},c),h('p',{},'No details saved for this airport.'),h('div',{class:'btns'},h('button',{class:'primary',onclick:()=>airportForm(null,c.length===3?{iata:c}:{icao:c})},'Add details'),closeBtn()))}
+  let lt='';try{if(a.tz)lt=new Intl.DateTimeFormat('en-GB',{timeZone:a.tz,weekday:'short',hour:'2-digit',minute:'2-digit'}).format(new Date())}catch(e){}
+  sheet(h('h2',{},`${a.name}`),h('dl',{},...[['ICAO',a.icao],['IATA',a.iata],['City',[a.city,a.country].filter(Boolean).join(', ')],['Local time',lt&&lt+' ('+a.tz+')'],['Runways',a.runways],['Notes',a.notes]].filter(r=>r[1]).flatMap(([k,v])=>[h('dt',{},k),h('dd',{},v)])),h('div',{class:'btns'},h('button',{class:'primary',onclick:()=>airportForm(a)},'Edit'),closeBtn()))}
+document.querySelectorAll('.info').forEach(b=>b.onclick=()=>{sync();info(b.dataset.i)});
+
+function renderInfo(){if(!cur)return;
+  const ac=findAc(cur.reg);
+  $('#ic-reg').textContent=!cur.reg?'':ac?[ac.type,ac.seats&&ac.seats+' seats',ac.maxFuel&&'max fuel '+ac.maxFuel+' t',ac.mtow&&'MTOW '+ac.mtow+' t'].filter(Boolean).join(' | ')+(ac.notes?'\n'+ac.notes:''):'No details saved for '+cur.reg+'. Tap i to add them.';
+  ['dep','arr'].forEach(k=>{const c=(cur[k]||'').trim(),el=$('#ic-'+k);if(c.length<3){el.textContent='';return}
+    const a=findAp(c);if(!a){el.textContent='No details saved for '+c.toUpperCase()+'. Tap i to add them.';return}
+    let lt='';try{if(a.tz)lt=new Intl.DateTimeFormat('en-GB',{timeZone:a.tz,hour:'2-digit',minute:'2-digit'}).format(new Date())+' local'}catch(e){}
+    el.textContent=[a.icao+(a.iata?' / '+a.iata:'')+'  '+a.name,[a.city,a.country].filter(Boolean).join(', ')+(lt?' | '+lt:''),a.runways&&'Runways: '+a.runways,a.notes].filter(Boolean).join('\n')})}
+
+/* ---------- crew ---------- */
+const matchC=(c,q)=>!q||(c.name+' '+c.no).toLowerCase().includes(q.toLowerCase());
+const byName=(a,b)=>a.name.localeCompare(b.name);
+const sub=c=>h('small',{},[c.no,c.role].filter(Boolean).join(' | '));
+function renderCrew(){if(!cur)return;
+  $('#crewlist').replaceChildren(...(cur.crew.length?cur.crew.map(no=>{const c=crewOf(no);
+    return h('div',{class:'crew'},h('div',{},h('b',{},c.name),h('br'),sub(c)),h('button',{type:'button',class:'ghost danger','aria-label':'Remove '+c.name,onclick:()=>{cur.crew=cur.crew.filter(x=>x!==no);sync();renderCrew()}},'Remove'))}):[h('p',{class:'mt',style:'color:var(--mute);margin:0 0 8px'},'No crew added yet.')]))}
+function crewPicker(){
+  const q=h('input',{type:'search',placeholder:'Search by name or staff number',autocomplete:'off'}),res=h('div',{});
+  const draw=()=>{const v=q.value.trim();
+    res.replaceChildren(...roster.filter(c=>matchC(c,v)).sort(byName).map(c=>{const on=cur.crew.includes(c.no);
+      return h('button',{type:'button',class:'secondary pick',onclick:()=>{cur.crew=on?cur.crew.filter(x=>x!==c.no):[...cur.crew,c.no];sync();renderCrew();draw()}},(on?'✓ ':'')+c.name,h('br'),sub(c))}),
+      h('button',{type:'button',class:'ghost',onclick:()=>crewForm(null,{[/^\d+$/.test(v)?'no':'name']:v},no=>{cur.crew=[...cur.crew,no];sync();renderCrew()})},'New crew member'+(v?' "'+v+'"':'')))};
+  q.oninput=draw;draw();
+  sheet(h('h2',{},'Add crew'),q,res,h('div',{class:'btns'},h('button',{class:'primary',type:'button',onclick:()=>sh.close()},'Done')));q.focus()}
+$('#addcrew').onclick=crewPicker;
+const CRF=[['no','Staff number'],['name','Name'],['role','Role (optional)']];
+function crewForm(c,pre,after){const old=c&&c.no;
+  form(c?'Edit crew member':'Add crew member',CRF,c||pre||{},o=>{
+    if(!o.no||!o.name){toast('Enter a staff number and a name.');return false}
+    if(o.no!==old&&roster.some(x=>x.no===o.no)){toast('Staff number '+o.no+' is already in the crew list.');return false}
+    if(old){roster=roster.map(x=>x.no===old?o:x);if(old!==o.no){notes.forEach(n=>{n.crew=(n.crew||[]).map(x=>x===old?o.no:x)});store.set('notes',notes);if(cur)cur.crew=cur.crew.map(x=>x===old?o.no:x)}}else roster.push(o);
+    store.set('crew',roster);if(cur)renderCrew();if(after)after(o.no);return true},
+    c&&(()=>{roster=roster.filter(x=>x.no!==old);store.set('crew',roster);if(cur)renderCrew()}))}
+function crewSheet(){
+  const q=h('input',{type:'search',placeholder:'Search by name or staff number',autocomplete:'off'}),res=h('div',{});
+  const draw=()=>{const v=q.value.trim();res.replaceChildren(...(roster.length?roster.filter(c=>matchC(c,v)).sort(byName).map(c=>h('button',{type:'button',class:'secondary pick',onclick:()=>crewForm(c)},c.name,h('br'),sub(c))):[h('p',{class:'empty'},'No crew yet. Add people one at a time or paste a list.')]))};
+  q.oninput=draw;draw();
+  sheet(h('h2',{},'Crew list'),q,res,h('div',{class:'btns'},h('button',{class:'primary',onclick:()=>crewForm(null)},'Add crew'),h('button',{class:'secondary',onclick:bulkCrew},'Paste a list'),closeBtn()))}
+function bulkCrew(){form('Paste crew list',[['t','One person per line: staff number, name, role (role optional)','textarea']],{},o=>{let n=0;
+  o.t.split('\n').forEach(l=>{const p=l.split(/[,\t;]/).map(s=>s.trim());if(p.length<2||!p[0]||!p[1])return;const e=roster.find(x=>x.no===p[0]);if(e){e.name=p[1];e.role=p[2]||e.role||''}else roster.push({no:p[0],name:p[1],role:p[2]||''});n++});
+  store.set('crew',roster);toast(n+' crew saved.');return true})}
+
+/* ---------- menu, backup ---------- */
+function fleetSheet(){sheet(h('h2',{},'Fleet'),h('div',{class:'menu'},...(fleet.length?fleet.slice().sort((a,b)=>a.reg.localeCompare(b.reg)).map(a=>h('button',{class:'secondary',onclick:()=>aircraftForm(a)},a.reg+(a.type?' · '+a.type:''))):[h('p',{class:'empty'},'No aircraft yet. Add the registrations you fly and they appear in the note dropdown.')])),h('div',{class:'btns'},h('button',{class:'primary',onclick:()=>aircraftForm(null)},'Add aircraft'),closeBtn()))}
+$('#menu').onclick=()=>sheet(h('h2',{},'Menu'),h('div',{class:'menu'},
+  h('button',{class:'secondary',onclick:fleetSheet},'Manage fleet'),
+  h('button',{class:'secondary',onclick:crewSheet},'Manage crew list'),
+  h('button',{class:'secondary',onclick:()=>airportForm(null)},'Add or edit an airport'),
+  h('button',{class:'secondary',onclick:exp},'Export backup'),
+  h('button',{class:'secondary',onclick:()=>$('#imp').click()},'Import backup'),
+  h('p',{class:'mt',style:'color:var(--mute)'},'Notes are stored on this device only. Export a backup now and then.')),closeBtn());
+async function exp(){const name='flight-notes-'+today()+'.json',file=new File([JSON.stringify({v:1,notes,fleet,crew:roster,airports:custom},null,1)],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
+  const a=h('a',{href:URL.createObjectURL(file),download:name});document.body.append(a);a.click();a.remove()}
+$('#imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());const m=new Map(notes.map(n=>[n.id,n]));(d.notes||[]).forEach(n=>{const o=m.get(n.id);if(!o||(n.updated||0)>(o.updated||0))m.set(n.id,n)});notes=[...m.values()];
+    (d.fleet||[]).forEach(a=>{if(!findAc(a.reg))fleet.push(a)});custom={...custom,...(d.airports||{})};(d.crew||[]).forEach(c=>{if(!roster.some(x=>x.no===c.no))roster.push(c)});store.set('crew',roster);
+    store.set('notes',notes);store.set('fleet',fleet);store.set('airports',custom);fillAps();renderList();sh.close();toast('Backup imported.')}catch(err){toast('That file is not a Flight Notes backup.')}};
+
+/* ---------- start ---------- */
+fillAps();renderList();setInterval(()=>{if(cur)renderInfo()},30000);
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
